@@ -1,0 +1,170 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Job Hunter personal - API, búsqueda diaria, DynamoDB y Bedrock.
+
+Parameters:
+  ApplicationSecretArn:
+    Type: String
+    Description: ARN de Secrets Manager con credenciales y perfil personal.
+  BedrockModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    Description: Modelo de Bedrock habilitado para la cuenta y región.
+
+Globals:
+  Function:
+    Timeout: 1800
+    MemorySize: 2048
+    Architectures:
+      - x86_64
+
+Resources:
+  PublicApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      StageName: '$default'
+
+  VacanciesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: vacancy_id
+          AttributeType: S
+      KeySchema:
+        - AttributeName: vacancy_id
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+      PointInTimeRecoverySpecification:
+        PointInTimeRecoveryEnabled: true
+
+  SeenUrlsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: url_hash
+          AttributeType: S
+      KeySchema:
+        - AttributeName: url_hash
+          KeyType: HASH
+      SSESpecification:
+        SSEEnabled: true
+
+  JobHunterFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      ImageConfig:
+        Command:
+          - app.lambda_entry.handler
+      Environment:
+        Variables:
+          STORAGE_BACKEND: dynamodb
+          AI_PROVIDER: bedrock
+          AWS_SECRETS_ARN: !Ref ApplicationSecretArn
+          VACANCIES_TABLE: !Ref VacanciesTable
+          SEEN_URLS_TABLE: !Ref SeenUrlsTable
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          CV_DIR: /cv
+          DAILY_VACANCY_LIMIT: '20'
+      Policies:
+        - Version: '2012-10-17'
+          Statement:
+            - Sid: VacancyTables
+              Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+              Resource:
+                - !GetAtt VacanciesTable.Arn
+                - !GetAtt SeenUrlsTable.Arn
+            - Sid: ReadApplicationSecret
+              Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource: !Ref ApplicationSecretArn
+            - Sid: InvokeConfiguredBedrockModel
+              Effect: Allow
+              Action:
+                - bedrock:InvokeModel
+              Resource: !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/${BedrockModelId}
+      Events:
+        ProxyApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PublicApi
+            Path: /{proxy+}
+            Method: ANY
+            PayloadFormatVersion: '2.0'
+        RootApi:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref PublicApi
+            Path: /
+            Method: ANY
+            PayloadFormatVersion: '2.0'
+    Metadata:
+      Dockerfile: Dockerfile.lambda
+      DockerContext: ..
+      DockerTag: python312-lambda
+
+  SchedulerInvokeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+              ArnLike:
+                aws:SourceArn: !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${AWS::StackName}/*
+      Policies:
+        - PolicyName: InvokeJobHunter
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt JobHunterFunction.Arn
+
+  DailyScheduleGroup:
+    Type: AWS::Scheduler::ScheduleGroup
+    Properties:
+      Name: !Sub ${AWS::StackName}
+
+  DailySearchSchedule:
+    Type: AWS::Scheduler::Schedule
+    Properties:
+      Name: !Sub ${AWS::StackName}-daily-search
+      GroupName: !Ref DailyScheduleGroup
+      ScheduleExpression: cron(0 7 * * ? *)
+      ScheduleExpressionTimezone: America/Bogota
+      FlexibleTimeWindow:
+        Mode: 'OFF'
+      State: ENABLED
+      Target:
+        Arn: !GetAtt JobHunterFunction.Arn
+        RoleArn: !GetAtt SchedulerInvokeRole.Arn
+        Input: '{"job":"daily-search"}'
+        RetryPolicy:
+          MaximumEventAgeInSeconds: 3600
+          MaximumRetryAttempts: 2
+
+Outputs:
+  ApiUrl:
+    Description: Endpoint público para Discord HTTP Interactions.
+    Value: !Sub https://${PublicApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}
+  VacanciesTableName:
+    Value: !Ref VacanciesTable
+  SeenUrlsTableName:
+    Value: !Ref SeenUrlsTable
+  DailyScheduleName:
+    Value: !Ref DailySearchSchedule

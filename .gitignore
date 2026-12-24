@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+app/resources/cv_base.md
+cv/CV_*.md
+cv/*.pdf
+aws/secrets*.json
+.aws-sam/
+.DS_Store
+Thumbs.db

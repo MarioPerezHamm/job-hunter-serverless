@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.git/
+.gitignore
+README.md
+*.md
+!cv/README.md
+!app/resources/cv_base.md
