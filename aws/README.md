@@ -65,7 +65,7 @@ sam deploy --guided --template-file .aws-sam/build/template.yaml --resolve-image
 En el asistente de despliegue:
 
 - Ingresa el ARN de Secrets Manager en `ApplicationSecretArn`.
-- Mantén `amazon.nova-lite-v1:0` en `BedrockModelId` inicialmente; cámbialo solo por un ID o perfil que aparezca activo en tu región.
+- Mantén `us.amazon.nova-lite-v1:0` en `BedrockModelId` inicialmente; cámbialo solo por un inference profile activo y actualiza la política IAM para sus modelos subyacentes.
 - Elige `us-east-2` como región.
 - Permite que SAM cree el repositorio ECR para la imagen.
 

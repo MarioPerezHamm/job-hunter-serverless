@@ -8,7 +8,7 @@ Parameters:
     Description: ARN de Secrets Manager con credenciales y perfil personal.
   BedrockModelId:
     Type: String
-    Default: amazon.nova-lite-v1:0
+    Default: us.amazon.nova-lite-v1:0
     Description: Modelo de Bedrock habilitado para la cuenta y región.
 
 Globals:
@@ -90,7 +90,9 @@ Resources:
               Effect: Allow
               Action:
                 - bedrock:InvokeModel
-              Resource: !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/${BedrockModelId}
+              Resource:
+                - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}
+                - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-lite-v1:0
       Events:
         ProxyApi:
           Type: HttpApi
