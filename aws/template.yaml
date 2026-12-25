@@ -63,6 +63,7 @@ Resources:
         Variables:
           STORAGE_BACKEND: dynamodb
           AI_PROVIDER: bedrock
+          SEARCH_PROVIDER: agentcore
           AWS_SECRETS_ARN: !Ref ApplicationSecretArn
           VACANCIES_TABLE: !Ref VacanciesTable
           SEEN_URLS_TABLE: !Ref SeenUrlsTable
@@ -93,6 +94,11 @@ Resources:
               Resource:
                 - !Sub arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${BedrockModelId}
                 - !Sub arn:${AWS::Partition}:bedrock:*::foundation-model/amazon.nova-lite-v1:0
+            - Sid: InvokeAgentCoreWebSearch
+              Effect: Allow
+              Action:
+                - bedrock-agentcore:InvokeWebSearch
+              Resource: !Sub arn:${AWS::Partition}:bedrock-agentcore:${AWS::Region}:aws:tool/web-search.v1
       Events:
         ProxyApi:
           Type: HttpApi

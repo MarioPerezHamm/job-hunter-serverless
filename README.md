@@ -23,7 +23,7 @@ El sistema no envía postulaciones automáticamente: Discord mantiene una aproba
 | Análisis y generación de CV | Amazon Bedrock Converse API |
 | Credenciales y perfil del candidato | AWS Secrets Manager |
 | Envío de postulaciones | Gmail SMTP |
-| Búsqueda web | Google Custom Search API |
+| Búsqueda web | Amazon Bedrock AgentCore Web Search |
 | Aprobación y notificaciones | Discord HTTP Interactions |
 
 El proyecto conserva una ruta de configuración para la versión GCP existente (Cloud Run, Cloud Scheduler, Firestore y Gemini). La infraestructura de AWS está en [`aws/template.yaml`](aws/template.yaml); la guía de configuración está en [`aws/README.md`](aws/README.md).
@@ -33,7 +33,7 @@ El proyecto conserva una ruta de configuración para la versión GCP existente (
 - Python 3.12 o Docker para construir la imagen Lambda.
 - AWS CLI v2 y AWS SAM CLI para desplegar en AWS.
 - Una cuenta AWS con permisos para Lambda, API Gateway, DynamoDB, EventBridge Scheduler, Secrets Manager, IAM y Bedrock.
-- Google Custom Search API, Gmail SMTP con contraseña de aplicación, Discord HTTP Interactions y Verifalia.
+- Amazon Bedrock AgentCore Web Search, Gmail SMTP con contraseña de aplicación, Discord HTTP Interactions y Verifalia.
 
 ## Desarrollo local
 
@@ -59,7 +59,7 @@ El proyecto conserva una ruta de configuración para la versión GCP existente (
 ## Seguridad y datos privados
 
 - `.env`, el perfil base y los CV personales están excluidos de Git.
-- La plantilla AWS recibe un ARN de Secrets Manager. Lambda obtiene de allí las credenciales Gmail, Discord, Google Custom Search, Verifalia y el perfil privado.
+- La plantilla AWS recibe un ARN de Secrets Manager. Lambda obtiene de allí las credenciales Gmail, Discord, Verifalia y el perfil privado. AgentCore Web Search usa permisos IAM, sin clave de Google CSE.
 - No subas archivos `.env`, contraseñas de aplicación, tokens, perfiles personales ni CV reales a GitHub.
 - El endpoint de Discord valida la firma Ed25519. Las rutas administrativas siguen protegidas por el token de Scheduler.
 

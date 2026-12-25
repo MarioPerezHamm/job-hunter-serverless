@@ -1,8 +1,11 @@
+import asyncio
 import logging
 import re
 from urllib.parse import urlparse
 
+import boto3
 import httpx
+from botocore.config import Config
 from bs4 import BeautifulSoup
 
 from app.config import Settings
@@ -65,9 +68,18 @@ def extract_contacts_from_text(text: str) -> tuple[list[str], list[str]]:
 class SearchService:
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.agentcore = (
+            boto3.client(
+                "bedrock-agentcore",
+                region_name=settings.aws_region,
+                config=Config(retries={"max_attempts": 4, "mode": "adaptive"}),
+            )
+            if settings.search_provider.strip().lower() == "agentcore"
+            else None
+        )
 
     async def search_vacancies(self, max_candidates: int = 35) -> list[RawSearchCandidate]:
-        """Ejecuta búsquedas en Google Custom Search API (últimas 2 semanas) y extrae texto/contactos."""
+        """Busca vacantes con el proveedor configurado y extrae texto/contactos."""
         candidates: list[RawSearchCandidate] = []
         seen_in_batch: set[str] = set()
 
@@ -84,7 +96,7 @@ class SearchService:
                 if len(candidates) >= max_candidates:
                     break
 
-                items = await self._query_cse(client, query)
+                items = await self._query(client, query)
                 for item in items:
                     url = item.get("link", "").strip()
                     if not url or url in seen_in_batch:
@@ -125,7 +137,7 @@ class SearchService:
                 "User-Agent": "Mozilla/5.0 (compatible; JobSearchBot/1.0; +https://aws.amazon.com/lambda/)"
             },
         ) as client:
-            items = await self._query_cse(client, query)
+            items = await self._query(client, query)
             seen: set[str] = set()
             for item in items:
                 url = item.get("link", "").strip()
@@ -151,6 +163,31 @@ class SearchService:
                 if len(candidates) >= max_candidates:
                     break
         return candidates
+
+    async def _query(self, client: httpx.AsyncClient, query: str) -> list[dict]:
+        if self.agentcore:
+            return await asyncio.to_thread(self._query_agentcore, query)
+        return await self._query_cse(client, query)
+
+    def _query_agentcore(self, query: str) -> list[dict]:
+        normalized_query = " ".join(query.split())[:200]
+        try:
+            response = self.agentcore.invoke_web_search(
+                webSearchId="web-search.v1",
+                searchQuery=normalized_query,
+                maxResults=10,
+            )
+            return [
+                {
+                    "link": result.get("url", ""),
+                    "title": result.get("title", ""),
+                    "snippet": result.get("text", ""),
+                }
+                for result in response.get("results", [])
+            ]
+        except Exception as exc:
+            logger.warning("Error consultando AgentCore Web Search: %s", exc)
+            return []
 
     async def _query_cse(self, client: httpx.AsyncClient, query: str) -> list[dict]:
         params = {

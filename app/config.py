@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     vacancies_table: str = "job-hunter-vacancies"
     seen_urls_table: str = "job-hunter-seen-urls"
     bedrock_model_id: str = "amazon.nova-lite-v1:0"
+    search_provider: str = "google_cse"
 
     # Google Custom Search JSON API
     google_cse_api_key: str = ""

@@ -9,9 +9,12 @@ Esta plantilla despliega una API FastAPI en Lambda detrás de API Gateway HTTP A
 - EventBridge Scheduler: `cron(0 7 * * ? *)`, zona `America/Bogota`.
 - Tablas DynamoDB bajo demanda para vacantes y URLs vistas.
 - Amazon Bedrock Converse para búsqueda estructurada, clasificación y CV.
+- Amazon Bedrock AgentCore Web Search para localizar vacantes desde Lambda con permisos IAM.
 - Secrets Manager para credenciales y perfil privado.
 
-La Lambda no se conecta a una VPC. Eso evita crear NAT Gateway para consultar Google, Discord, Verifalia y Gmail SMTP.
+AgentCore Web Search ofrece 5.000 consultas gratis al mes; después cuesta USD 7 por cada 1.000 consultas. La búsqueda se habilita con el permiso IAM de la plantilla y no requiere guardar una API key de Google.
+
+La Lambda no se conecta a una VPC. Eso evita crear NAT Gateway para llamar AgentCore y consultar páginas públicas, Discord, Verifalia y Gmail SMTP.
 
 ## Preparar la cuenta
 
@@ -32,8 +35,6 @@ Crea un secreto en AWS Secrets Manager y guarda un objeto JSON con estas claves.
 ```json
 {
   "scheduler_secret_token": "<token-largo-aleatorio>",
-  "google_cse_api_key": "<Google-Custom-Search-key>",
-  "google_cse_cx": "<Search-engine-ID>",
   "discord_bot_token": "<Discord-bot-token>",
   "discord_public_key": "<Discord-public-key-hex>",
   "discord_channel_id": "<Discord-channel-ID>",

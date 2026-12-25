@@ -96,7 +96,7 @@ SEARCH_TOPICS: list[str] = [
 ]
 
 
-CSE_TOPIC_QUERIES: list[str] = [
+WEB_SEARCH_TOPIC_QUERIES: list[str] = [
     '(vacante OR empleo) (telecomunicaciones OR ISP OR "redes FTTH") Colombia ("@gmail.com" OR WhatsApp OR "wa.me")',
     '(vacante OR empleo) ("Java junior" OR "Spring Boot" OR Python OR React OR "soporte TI") Colombia ("@gmail.com" OR WhatsApp OR "wa.me")',
     '(vacante OR empleo) (automatizacion OR electronica OR "mantenimiento industrial") Colombia ("@gmail.com" OR WhatsApp OR "wa.me")',
@@ -390,7 +390,7 @@ class AIService:
         self, topic: str, today_co: str
     ) -> list[tuple[VacancyAnalysis, str]]:
         try:
-            query = CSE_TOPIC_QUERIES[SEARCH_TOPICS.index(topic)]
+            query = WEB_SEARCH_TOPIC_QUERIES[SEARCH_TOPICS.index(topic)]
         except (ValueError, IndexError):
             query = '(vacante OR empleo) Colombia ("@gmail.com" OR WhatsApp OR "wa.me")'
         candidates = await self.search_service.search_by_query(query, max_candidates=8)
