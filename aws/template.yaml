@@ -132,8 +132,8 @@ Resources:
             Condition:
               StringEquals:
                 aws:SourceAccount: !Ref AWS::AccountId
-              ArnLike:
-                aws:SourceArn: !Sub arn:${AWS::Partition}:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/${AWS::StackName}/*
+              ArnEquals:
+                aws:SourceArn: !GetAtt DailyScheduleGroup.Arn
       Policies:
         - PolicyName: InvokeJobHunter
           PolicyDocument:
