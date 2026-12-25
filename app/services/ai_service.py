@@ -207,7 +207,7 @@ class AIService:
         async def _run_topic(topic: str) -> list[tuple[VacancyAnalysis, str]]:
             async with sem:
                 try:
-                    await asyncio.sleep(0.5)
+                    await asyncio.sleep(2.0)
                     return await asyncio.wait_for(
                         self._search_and_extract_topic(topic, today_co),
                         timeout=90.0,
@@ -393,7 +393,7 @@ class AIService:
             query = WEB_SEARCH_TOPIC_QUERIES[SEARCH_TOPICS.index(topic)]
         except (ValueError, IndexError):
             query = '(vacante OR empleo) Colombia ("@gmail.com" OR WhatsApp OR "wa.me")'
-        candidates = await self.search_service.search_by_query(query, max_candidates=8)
+        candidates = await self.search_service.search_by_query(query, max_candidates=4)
         if not candidates:
             return []
 
@@ -426,7 +426,7 @@ class AIService:
             raw = self.bedrock.generate_text(
                 prompt,
                 system_instruction=EXTRACTION_SYSTEM_INSTRUCTION,
-                max_tokens=4096,
+                max_tokens=3072,
                 temperature=0.1,
             )
             raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)

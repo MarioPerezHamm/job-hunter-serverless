@@ -115,7 +115,7 @@ class SearchService:
                             url=url,
                             title=title,
                             snippet=snippet,
-                            page_text=page_text[:4500],
+                            page_text=page_text[:1400] if self.agentcore else page_text[:4500],
                             extracted_emails=emails,
                             extracted_whatsapp_numbers=wa_numbers,
                         )
@@ -155,7 +155,7 @@ class SearchService:
                         url=url,
                         title=title,
                         snippet=snippet,
-                        page_text=page_text[:4500],
+                        page_text=page_text[:1400] if self.agentcore else page_text[:4500],
                         extracted_emails=emails,
                         extracted_whatsapp_numbers=wa_numbers,
                     )
