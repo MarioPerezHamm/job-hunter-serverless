@@ -12,7 +12,7 @@ Esta plantilla despliega una API FastAPI en Lambda detrás de API Gateway HTTP A
 - Amazon Bedrock AgentCore Web Search para localizar vacantes desde Lambda con permisos IAM.
 - Secrets Manager para credenciales y perfil privado.
 
-AgentCore Web Search ofrece 5.000 consultas gratis al mes; después cuesta USD 7 por cada 1.000 consultas. La búsqueda se habilita con el permiso IAM de la plantilla y no requiere guardar una API key de Google.
+AgentCore Web Search ofrece 5.000 consultas gratis al mes; después cuesta USD 7 por cada 1.000 consultas. La búsqueda se habilita con el permiso IAM de la plantilla y no requiere guardar una API key de Google. El scheduler está deshabilitado por defecto hasta que la cuenta tenga cuota de inferencia Bedrock activa. Tras confirmarla, vuelve a desplegar con `DailyScheduleState=ENABLED`.
 
 La Lambda no se conecta a una VPC. Eso evita crear NAT Gateway para llamar AgentCore y consultar páginas públicas, Discord, Verifalia y Gmail SMTP.
 

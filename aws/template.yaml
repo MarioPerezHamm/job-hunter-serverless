@@ -10,6 +10,13 @@ Parameters:
     Type: String
     Default: us.amazon.nova-lite-v1:0
     Description: Modelo de Bedrock habilitado para la cuenta y región.
+  DailyScheduleState:
+    Type: String
+    Default: DISABLED
+    AllowedValues:
+      - ENABLED
+      - DISABLED
+    Description: Mantener deshabilitado hasta contar con cuota activa de Bedrock.
 
 Globals:
   Function:
@@ -157,7 +164,7 @@ Resources:
       ScheduleExpressionTimezone: America/Bogota
       FlexibleTimeWindow:
         Mode: 'OFF'
-      State: ENABLED
+      State: !Ref DailyScheduleState
       Target:
         Arn: !GetAtt JobHunterFunction.Arn
         RoleArn: !GetAtt SchedulerInvokeRole.Arn
