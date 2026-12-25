@@ -16,7 +16,7 @@ class BedrockService:
         self.client = boto3.client(
             "bedrock-runtime",
             region_name=settings.aws_region,
-            config=Config(retries={"max_attempts": 5, "mode": "adaptive"}),
+            config=Config(retries={"max_attempts": 8, "mode": "adaptive"}),
         )
 
     def generate_text(

@@ -202,7 +202,7 @@ class AIService:
     ) -> tuple[list[VacancyAnalysis], dict[str, int]]:
         """Busca hasta 40 vacantes reales en paralelo y devuelve (válidas, conteo_descartes)."""
         today_co = datetime.now(COLOMBIA_TZ).strftime("%Y-%m-%d")
-        sem = asyncio.Semaphore(4)
+        sem = asyncio.Semaphore(1)
 
         async def _run_topic(topic: str) -> list[tuple[VacancyAnalysis, str]]:
             async with sem:

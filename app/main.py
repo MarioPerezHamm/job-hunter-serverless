@@ -398,7 +398,7 @@ async def run_daily_search(settings: Settings = Depends(get_settings)) -> dict:
                 recruiters_found_count += 1
 
     # Generar CVs adaptados en paralelo (concurrencia 10)
-    cv_sem = asyncio.Semaphore(10)
+    cv_sem = asyncio.Semaphore(2)
 
     async def _build_cv(record: VacancyRecord) -> tuple[str | None, str | None, bytes | None]:
         async with cv_sem:
